@@ -22,6 +22,7 @@ const EXPECTED_RESPONSE = {
   declarations: 'https://github.com/OpenTermsArchive/test-declarations',
   versions: 'https://github.com/OpenTermsArchive/test-versions',
   snapshots: 'https://github.com/OpenTermsArchive/test-snapshots',
+  trackingResults: 'https://github.com/OpenTermsArchive/test-tracking-results',
   donations: null,
   logo: 'https://opentermsarchive.org/images/logo/logo-open-terms-archive-black.png',
   languages: [

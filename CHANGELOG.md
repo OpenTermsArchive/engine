@@ -2,6 +2,14 @@
 
 All changes that impact users of this module are documented in this file, in the [Common Changelog](https://common-changelog.org) format with some additional specifications defined in the CONTRIBUTING file. This codebase adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased [minor]
+
+> Development of this release was supported by the [NGI0 Commons Fund](https://nlnet.nl/project/Modular-OTA/), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's [Next Generation Internet](https://www.ngi.eu) programme, under the aegis of DG CNECT under grant agreement N°101069594.
+
+### Added
+
+- Add an optional `trackingResults` field to the collection metadata, exposed by the `/metadata` endpoint of the Collection API, to link to the repository where the tracking results of the collection are published; add `trackingResults: https://github.com/<organization>/<collection>-tracking-results` to the `metadata.yml` file of the collection, as described in [the metadata reference](https://docs.opentermsarchive.org/collections/reference/metadata/)
+
 ## 17.0.2 - 2026-11-18
 
 > Development of this release was supported by [Anthelia](https://anthelia.tech).
