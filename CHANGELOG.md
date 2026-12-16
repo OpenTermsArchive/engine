@@ -2,6 +2,14 @@
 
 All changes that impact users of this module are documented in this file, in the [Common Changelog](https://common-changelog.org) format with some additional specifications defined in the CONTRIBUTING file. This codebase adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased [patch]
+
+> Development of this release was made on a volunteer basis by [@lawyered0](https://github.com/lawyered0).
+
+### Fixed
+
+- Preserve all versions of a document fetched in the same second when extracting a dataset by adding a numeric suffix to duplicate filenames, so readers parsing timestamps should allow an optional `-2`, `-3` or higher suffix before `.md`
+
 ## 17.0.2 - 2026-11-18
 
 > Development of this release was supported by [Anthelia](https://anthelia.tech).

@@ -147,6 +147,45 @@ describe('Export', () => {
     });
   });
 
+  context('when versions share a filename down to the second', () => {
+    const TMP_PATH = path.resolve(__dirname, './tmp');
+    const ARCHIVE_PATH = path.join(TMP_PATH, 'duplicates.zip');
+
+    after(async () => {
+      sinon.restore();
+      await fs.rm(TMP_PATH, { recursive: true, force: true });
+    });
+
+    it('preserves every version on extraction and only suffixes duplicate paths', async () => {
+      const version = { serviceId: FIRST_SERVICE_PROVIDER_ID, termsType: FIRST_TERMS_TYPE, fetchDate: new Date(FIRST_FETCH_DATE) };
+
+      sinon.stub(GitRepository.prototype, 'iterate').returns([
+        { ...version, content: FIRST_CONTENT },
+        { ...version, termsType: SECOND_TERMS_TYPE, content: 'Other terms' },
+        { ...version, content: SECOND_CONTENT },
+        { ...version, fetchDate: new Date('2021-01-01T11:27:00.999Z'), content: 'Third content' },
+      ]);
+
+      const stats = await generateArchive({ archivePath: ARCHIVE_PATH, releaseDate: new Date(RELEASE_DATE) });
+      const zip = new StreamZip.async({ file: ARCHIVE_PATH });
+
+      try {
+        await zip.extract('', TMP_PATH);
+      } finally {
+        await zip.close();
+      }
+
+      const servicePath = path.join(TMP_PATH, 'duplicates', FIRST_SERVICE_PROVIDER_ID);
+      const read = (termsType, filename) => fs.readFile(path.join(servicePath, termsType, filename), 'utf8');
+
+      expect(stats.versionsCount).to.equal(4);
+      expect(await read(FIRST_TERMS_TYPE, '2021-01-01T11-27-00Z.md')).to.equal(FIRST_CONTENT);
+      expect(await read(FIRST_TERMS_TYPE, '2021-01-01T11-27-00Z-2.md')).to.equal(SECOND_CONTENT);
+      expect(await read(FIRST_TERMS_TYPE, '2021-01-01T11-27-00Z-3.md')).to.equal('Third content');
+      expect(await read(SECOND_TERMS_TYPE, '2021-01-01T11-27-00Z.md')).to.equal('Other terms');
+    });
+  });
+
   context('when the generation fails', () => {
     const TMP_PATH = path.resolve(__dirname, './tmp');
     const FAILING_ARCHIVE_PATH = path.resolve(TMP_PATH, 'failing-dataset.zip');

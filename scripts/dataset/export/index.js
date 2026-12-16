@@ -30,6 +30,7 @@ export default async function generate({ archivePath, releaseDate }) {
 
     const services = new Set();
     const terms = new Set();
+    const versionPathCounts = new Map();
     let firstVersionDate = new Date();
     let lastVersionDate = new Date(0);
 
@@ -51,7 +52,7 @@ export default async function generate({ archivePath, releaseDate }) {
         terms.add(`${serviceId}/${termsType}`);
         versionsCount++;
 
-        const versionPath = generateVersionPath({ serviceId, termsType, fetchDate });
+        const versionPath = generateVersionPath({ serviceId, termsType, fetchDate }, versionPathCounts);
 
         logger.info({ message: versionPath, counter: versionsCount, hash: version.id });
 
@@ -114,10 +115,15 @@ async function initializeArchive(targetPath, basename) {
   return { basename, stream, hash, done };
 }
 
-function generateVersionPath({ serviceId, termsType, fetchDate }) {
+function generateVersionPath({ serviceId, termsType, fetchDate }, versionPathCounts) {
   const fsCompliantDate = fetchDate.toISOString()
     .replace(/\.\d{3}/, '') // remove milliseconds
     .replace(/:|\./g, '-'); // replace `:` and `.` by `-` to be compliant with the file system
 
-  return `${serviceId}/${termsType}/${fsCompliantDate}.md`;
+  const stem = `${serviceId}/${termsType}/${fsCompliantDate}`;
+  const count = (versionPathCounts.get(stem) || 0) + 1;
+
+  versionPathCounts.set(stem, count);
+
+  return count === 1 ? `${stem}.md` : `${stem}-${count}.md`;
 }

@@ -60,6 +60,8 @@ This dataset represents each version of a document as a separate [Markdown](http
   └ YYYY-DD-MMTHH-MM-SSZ.md (e.g. 2021-11-14T12-36-45Z.md)
 \`\`\`
 
+If multiple versions of the same document share a timestamp to the second, the first file keeps its usual name and the others get a suffix such as \`-2\` or \`-3\` before \`.md\`. These numbers distinguish files within the export and do not indicate the order in which changes took effect.
+
 ### License
 
 This dataset is made available under an [${license.DISPLAY_NAME}](${license.INFO_URL}) by Open Terms Archive Contributors.
