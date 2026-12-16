@@ -279,8 +279,12 @@ export default class Archivist extends events.EventEmitter {
 
   async reExtractPreviousVersion(terms, contents, previousVersion) {
     // A failed run can save snapshots without saving a version. Compare both sets under today's rules.
+    if (!previousVersion.snapshotIds?.length) {
+      return null; // A version without snapshot references cannot establish that this is only a technical upgrade
+    }
+
     const currentIds = new Set(terms.sourceDocuments.map(document => document.snapshotId));
-    const replacedIds = (previousVersion.snapshotIds || []).filter(id => !currentIds.has(id));
+    const replacedIds = previousVersion.snapshotIds.filter(id => !currentIds.has(id));
 
     if (!replacedIds.length) {
       return { terms, content: contents.join(Version.SOURCE_DOCUMENTS_SEPARATOR) };
@@ -292,8 +296,8 @@ export default class Archivist extends events.EventEmitter {
     for (const id of replacedIds) {
       const snapshot = await this.recorder.snapshotsRepository.findById(id);
 
-      if (!snapshot) {
-        return null; // Without a baseline, do not hide a potentially substantive change
+      if (!snapshot || snapshot.serviceId !== terms.service.id || snapshot.termsType !== terms.type) {
+        return null; // Never rebuild a version with a snapshot belonging to other terms
       }
 
       // Match by source identity, since declaration order and membership can change.

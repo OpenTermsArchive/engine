@@ -751,6 +751,7 @@ describe('Archivist', function () {
       let recorded;
       let previousIds;
       let pendingId;
+      const sandbox = sinon.createSandbox();
 
       beforeEach(async () => {
         app = await createAndInitializeArchivist();
@@ -764,7 +765,10 @@ describe('Archivist', function () {
         app.on('versionRecorded', version => recorded.push(version));
       });
 
-      afterEach(resetGitRepositories);
+      afterEach(async () => {
+        sandbox.restore();
+        await resetGitRepositories();
+      });
 
       async function savePendingSnapshot(content) {
         const [policy] = terms.sourceDocuments;
@@ -821,6 +825,36 @@ describe('Archivist', function () {
 
         expect(recorded).to.have.length(1);
         expect(recorded[0].isTechnicalUpgrade).to.be.true;
+      });
+
+      it('keeps a change visible when the previous version has no snapshot references', async () => {
+        await savePendingSnapshot('New policy');
+
+        const previous = await app.recorder.versionsRepository.findLatest(terms.service.id, terms.type);
+
+        previous.snapshotIds = null;
+        sandbox.stub(app.recorder.versionsRepository, 'findLatest').resolves(previous);
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded).to.have.length(1);
+        expect(recorded[0].isTechnicalUpgrade).to.be.false;
+      });
+
+      it('never records a snapshot from another service as the technical baseline', async () => {
+        await savePendingSnapshot('New policy');
+        sandbox.stub(app.recorder.snapshotsRepository, 'findById').resolves({
+          id: previousIds[0],
+          serviceId: SERVICE_B_ID,
+          termsType: terms.type,
+          documentId: terms.sourceDocuments[0].id,
+          content: 'Unrelated policy',
+          mimeType: MIME_TYPE,
+        });
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded).to.have.length(1);
+        expect(recorded[0].isTechnicalUpgrade).to.be.false;
+        expect(recorded[0].snapshotIds).to.deep.equal([ pendingId, previousIds[1] ]);
       });
 
       it('keeps the new content visible when the old snapshot no longer matches the selector', async () => {
