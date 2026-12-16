@@ -64,7 +64,7 @@ export default class MongoRepository extends RepositoryInterface {
       query.documentId = documentId;
     }
 
-    const [mongoDocument] = await this.collection.find(query).limit(1).sort({ fetchDate: -1 }).toArray(); // `findOne` doesn't support the `sort` method, so even for only one mongo document use `find`
+    const [mongoDocument] = await this.collection.find(query).limit(1).sort({ fetchDate: -1, _id: -1 }).toArray(); // A technical upgrade shares the previous version’s fetch date but must become the baseline for the next change
 
     return this.#toDomain(mongoDocument);
   }

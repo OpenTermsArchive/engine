@@ -243,10 +243,16 @@ export default class Archivist extends events.EventEmitter {
   }
 
   async trackTermsChanges({ terms, technicalUpgradeOnly = false, transientErrors }) {
-    if (!technicalUpgradeOnly) {
-      await this.fetchAndRecordSnapshots(terms);
+    let previousVersion;
+
+    if (technicalUpgradeOnly) {
+      previousVersion = await this.recorder.versionsRepository.findLatest(terms.service.id, terms.type);
+
+      if (previousVersion && terms.hasMultipleSourceDocuments) {
+        await this.fetchAndRecordNewSourceDocuments(terms);
+      }
     } else {
-      await this.fetchAndRecordNewSourceDocuments(terms); // In technical upgrade mode, fetch and record snapshots only for new source documents that don't have existing snapshots yet (e.g., when a declaration is updated to add a new source document)
+      await this.fetchAndRecordSnapshots(terms);
     }
 
     const contents = await this.extractContentsFromSnapshots(terms);
@@ -255,13 +261,71 @@ export default class Archivist extends events.EventEmitter {
       return;
     }
 
-    await this.recordVersion(terms, contents.join(Version.SOURCE_DOCUMENTS_SEPARATOR), technicalUpgradeOnly);
+    const content = contents.join(Version.SOURCE_DOCUMENTS_SEPARATOR);
+    const baseline = previousVersion && await this.reExtractPreviousVersion(terms, contents, previousVersion);
+
+    if (baseline && baseline.content !== content && baseline.content !== previousVersion.content) {
+      await this.recordVersion(baseline.terms, baseline.content, true);
+    }
+
+    await this.recordVersion(terms, content, baseline?.content === content);
 
     try {
       await this.trackingResults?.recordSuccess(terms, { transientErrors });
     } catch (error) {
       this.emit('error', { message: `Could not record the tracking-results outcome: ${error.stack}`, serviceId: terms.service.id, termsType: terms.type }); // Emitted here rather than thrown to the tracking error handling, which would record as failed a terms that was successfully tracked, in contradiction with its snapshots and version
     }
+  }
+
+  async reExtractPreviousVersion(terms, contents, previousVersion) {
+    // A failed run can save snapshots without saving a version. Compare both sets under today's rules.
+    const currentIds = new Set(terms.sourceDocuments.map(document => document.snapshotId));
+    const replacedIds = (previousVersion.snapshotIds || []).filter(id => !currentIds.has(id));
+
+    if (!replacedIds.length) {
+      return { terms, content: contents.join(Version.SOURCE_DOCUMENTS_SEPARATOR) };
+    }
+
+    const previousContents = [...contents];
+    const previousDocuments = [...terms.sourceDocuments];
+
+    for (const id of replacedIds) {
+      const snapshot = await this.recorder.snapshotsRepository.findById(id);
+
+      if (!snapshot) {
+        return null; // Without a baseline, do not hide a potentially substantive change
+      }
+
+      // Match by source identity, since declaration order and membership can change.
+      const index = terms.sourceDocuments.findIndex(document => (terms.hasMultipleSourceDocuments ? document.id === snapshot.documentId : !snapshot.documentId));
+
+      if (index === -1) { // This source was removed from the declaration
+        continue;
+      }
+
+      const document = { ...terms.sourceDocuments[index], snapshotId: snapshot.id };
+
+      try {
+        previousContents[index] = await this.extract({ ...document, content: snapshot.content, mimeType: snapshot.mimeType });
+      } catch (error) {
+        if (error instanceof ExtractDocumentError) {
+          return null; // A new selector may only work on the new snapshot
+        }
+
+        throw error;
+      }
+
+      previousDocuments[index] = document;
+    }
+
+    // An added source belongs to the new declaration and cannot be backdated to the previous version.
+    const addedSource = previousDocuments.some(document => !previousVersion.snapshotIds.includes(document.snapshotId));
+    const fetchDate = addedSource ? terms.fetchDate : previousVersion.fetchDate;
+
+    return {
+      terms: { ...terms, sourceDocuments: previousDocuments, fetchDate },
+      content: previousContents.join(Version.SOURCE_DOCUMENTS_SEPARATOR),
+    };
   }
 
   async fetchAndRecordSnapshots(terms) {
@@ -285,16 +349,6 @@ export default class Archivist extends events.EventEmitter {
   }
 
   async fetchAndRecordNewSourceDocuments(terms) {
-    if (!terms.hasMultipleSourceDocuments) { // If the terms has only one source document, there is nothing to do
-      return;
-    }
-
-    const existingVersion = await this.recorder.versionsRepository.findLatest(terms.service.id, terms.type);
-
-    if (!existingVersion) { // If the terms does not have a version recorded, skip this step as the next version will be tagged as "First record…" anyway
-      return;
-    }
-
     const missingSourceDocuments = [];
 
     for (const sourceDocument of terms.sourceDocuments) {
@@ -361,7 +415,6 @@ export default class Archivist extends events.EventEmitter {
         sourceDocument.content = snapshot.content;
         sourceDocument.mimeType = snapshot.mimeType;
         sourceDocument.snapshotId = snapshot.id;
-        terms.fetchDate = snapshot.fetchDate;
 
         if (!sourceDocument.content) {
           throw new ExtractDocumentError(`Empty content for source document ${sourceDocument.location} in snapshot ${snapshot.id}`);
@@ -371,7 +424,7 @@ export default class Archivist extends events.EventEmitter {
 
         sourceDocument.clearContent(); // Reduce memory usage by clearing no longer needed large content strings
 
-        return { content };
+        return { content, fetchDate: snapshot.fetchDate };
       } catch (error) {
         if (!(error instanceof ExtractDocumentError)) {
           throw error;
@@ -387,6 +440,13 @@ export default class Archivist extends events.EventEmitter {
       throw new InaccessibleContentError(extractDocumentErrors);
     }
 
+    // An unchanged source may finish loading last. It must not backdate a recovered change.
+    const dates = results.map(result => result.fetchDate).filter(Boolean);
+
+    if (dates.length) {
+      terms.fetchDate = new Date(Math.max(...dates));
+    }
+
     return results.map(({ content }) => content);
   }
 
@@ -396,14 +456,14 @@ export default class Archivist extends events.EventEmitter {
     return runId ? { [RUN_ID_TRAILER_KEY]: runId } : {};
   }
 
-  async recordVersion(terms, content, technicalUpgradeOnly) {
+  async recordVersion(terms, content, isTechnicalUpgrade) {
     const record = new Version({
       content,
       snapshotIds: terms.sourceDocuments.map(sourceDocuments => sourceDocuments.snapshotId),
       serviceId: terms.service.id,
       termsType: terms.type,
       fetchDate: terms.fetchDate,
-      isTechnicalUpgrade: technicalUpgradeOnly,
+      isTechnicalUpgrade,
       metadata: { 'x-engine-version': PACKAGE_VERSION, ...this.runIdMetadata },
     });
 

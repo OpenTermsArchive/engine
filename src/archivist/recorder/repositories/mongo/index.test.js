@@ -1163,6 +1163,20 @@ describe('MongoRepository', () => {
     });
 
     describe('#findLatest', () => {
+      context('when an upgrade shares the previous version’s fetch date', () => {
+        after(() => subject.removeAll());
+
+        it('compares the next change with the upgrade even if it restores the original text', async () => {
+          const fields = { serviceId: SERVICE_PROVIDER_ID, termsType: TERMS_TYPE, snapshotIds: [SNAPSHOT_ID], fetchDate: FETCH_DATE };
+
+          await subject.save(new Version({ ...fields, content: CONTENT }));
+          await subject.save(new Version({ ...fields, content: 'Re-extracted text', isTechnicalUpgrade: true }));
+          const change = await subject.save(new Version({ ...fields, content: CONTENT, fetchDate: FETCH_DATE_LATER }));
+
+          expect(change.id).to.be.a('string');
+        });
+      });
+
       context('when there are records for the given service', () => {
         let lastSnapshotId;
         let latestRecord;

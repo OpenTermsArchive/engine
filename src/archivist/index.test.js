@@ -746,6 +746,100 @@ describe('Archivist', function () {
   });
 
   describe('#trackTermsChanges', () => {
+    context('when a snapshot was saved without a corresponding version', () => {
+      let terms;
+      let recorded;
+      let previousIds;
+      let pendingId;
+
+      beforeEach(async () => {
+        app = await createAndInitializeArchivist();
+        terms = app.services[SERVICE_A_ID].getTerms({ type: SERVICE_A_TYPE });
+        terms.sourceDocuments = [ 'policy', 'appendix' ].map(name => new SourceDocument({ location: `https://example.com/${name}` }));
+        app.extract = ({ content }) => content;
+        app.fetch = ({ url }) => ({ content: url.endsWith('/policy') ? 'Old policy' : 'Appendix', mimeType: MIME_TYPE, fetcher: 'http' });
+        await app.trackTermsChanges({ terms });
+        previousIds = terms.sourceDocuments.map(document => document.snapshotId);
+        recorded = [];
+        app.on('versionRecorded', version => recorded.push(version));
+      });
+
+      afterEach(resetGitRepositories);
+
+      async function savePendingSnapshot(content) {
+        const [policy] = terms.sourceDocuments;
+
+        terms.fetchDate = new Date(terms.fetchDate.getTime() + 60000);
+        policy.content = content;
+        await app.recordSnapshot(terms, policy);
+        policy.clearContent();
+        ({ id: pendingId } = await app.recorder.getLatestSnapshot(terms, policy.id));
+      }
+
+      it('records a change even when the other source still has its old snapshot', async () => {
+        await savePendingSnapshot('New policy');
+
+        const pendingDate = terms.fetchDate;
+
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded).to.have.length(1);
+        expect(recorded[0].isTechnicalUpgrade).to.be.false;
+        expect(recorded[0].snapshotIds).to.deep.equal([ pendingId, previousIds[1] ]);
+        expect(recorded[0].fetchDate).to.deep.equal(pendingDate);
+      });
+
+      it('separates a filter change from a provider change and does not replay either on restart', async () => {
+        await savePendingSnapshot('New policy');
+        app.extract = ({ content }) => content.toUpperCase();
+
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded.map(version => version.isTechnicalUpgrade)).to.deep.equal([ true, false ]);
+        expect(recorded[0].snapshotIds).to.deep.equal(previousIds);
+        expect(recorded[0].content).to.equal('OLD POLICY\n\n- - -\n\nAPPENDIX');
+        expect(recorded[1].snapshotIds).to.deep.equal([ pendingId, previousIds[1] ]);
+        expect(recorded[1].content).to.equal('NEW POLICY\n\n- - -\n\nAPPENDIX');
+      });
+
+      it('matches the original snapshots by source after the declaration is reordered', async () => {
+        await savePendingSnapshot('New policy');
+        terms.sourceDocuments.reverse();
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded.map(version => version.isTechnicalUpgrade)).to.deep.equal([ true, false ]);
+        expect(recorded[0].snapshotIds).to.deep.equal([ previousIds[1], previousIds[0] ]);
+        expect(recorded[1].snapshotIds).to.deep.equal([ previousIds[1], pendingId ]);
+      });
+
+      it('does not report a provider change when the new filter removes the only difference', async () => {
+        await savePendingSnapshot('OLD POLICY');
+        app.extract = ({ content }) => content.toUpperCase();
+
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded).to.have.length(1);
+        expect(recorded[0].isTechnicalUpgrade).to.be.true;
+      });
+
+      it('keeps the new content visible when the old snapshot no longer matches the selector', async () => {
+        await savePendingSnapshot('New policy');
+        app.extract = ({ content }) => {
+          if (content === 'Old policy') {
+            throw new ExtractDocumentError('No matching element');
+          }
+
+          return content;
+        };
+
+        await app.trackTermsChanges({ terms, technicalUpgradeOnly: true });
+
+        expect(recorded).to.have.length(1);
+        expect(recorded[0].isTechnicalUpgrade).to.be.false;
+      });
+    });
+
     context('when the tracking-results success cannot be recorded', () => {
       let app;
       let errorSpy;
