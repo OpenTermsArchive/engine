@@ -7,6 +7,7 @@ import { Cron } from 'croner';
 import cronstrue from 'cronstrue';
 
 import { release } from '../scripts/dataset/index.js';
+import { warnAboutLeftoverPublishingSettings } from '../src/dataset/publishing-leftovers.js';
 import logger from '../src/logger/index.js';
 
 program
@@ -18,6 +19,8 @@ program
 const { schedule, file: fileName } = program.parse().opts();
 
 const options = { fileName };
+
+warnAboutLeftoverPublishingSettings();
 
 if (!schedule) {
   await release(options);
