@@ -6,6 +6,10 @@ All changes that impact users of this module are documented in this file, in the
 
 > Development of this release was supported by the [NGI0 Commons Fund](https://nlnet.nl/project/Modular-OTA/), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's [Next Generation Internet](https://www.ngi.eu) programme, under the aegis of DG CNECT under grant agreement N°101069594.
 
+### Changed
+
+- **Breaking:** Rename the `dataset.publishingSchedule` configuration entry to `dataset.exportSchedule`, as it schedules the export of the dataset, which the engine no longer publishes; rename it in the configuration of the collection
+
 ### Removed
 
 - **Breaking:** Remove the publishing of datasets to GitHub, GitLab and data.gouv.fr, now done by the [`@opentermsarchive/dataset-publisher`](https://github.com/OpenTermsArchive/dataset-publisher) module; to keep publishing datasets, install it in the collection as described in [how to publish datasets](https://docs.opentermsarchive.org/collections/how-to/publish-datasets/)

@@ -26,11 +26,11 @@ warnAboutLeftoverPublishingSettings({ publish });
 if (!schedule) {
   await release(options);
 } else {
-  const trackingSchedule = config.get('@opentermsarchive/engine.dataset.publishingSchedule');
+  const trackingSchedule = config.get('@opentermsarchive/engine.dataset.exportSchedule');
   const humanReadableSchedule = cronstrue.toString(trackingSchedule);
 
   logger.info('The scheduler is running…');
-  logger.info(`Dataset will be generated ${humanReadableSchedule.toLowerCase()} in the timezone of this machine`);
+  logger.info(`Dataset will be exported ${humanReadableSchedule.toLowerCase()} in the timezone of this machine`);
 
   new Cron(trackingSchedule, { catch: error => logger.error(`Dataset release failed: ${error.stack}`) }, () => release(options)); // eslint-disable-line no-new
 }

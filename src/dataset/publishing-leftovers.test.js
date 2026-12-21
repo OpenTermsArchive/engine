@@ -41,6 +41,12 @@ describe('Dataset publishing leftovers', () => {
       });
     });
 
+    context('when the dataset configuration has a "publishingSchedule" entry', () => {
+      it('returns the entry', () => {
+        expect(findLeftoverPublishingSettings({ env: {}, datasetConfig: { publishingSchedule: '30 8 * * MON' } })).to.deep.equal(['dataset.publishingSchedule']);
+      });
+    });
+
     context('when the --publish option is given', () => {
       it('returns the option', () => {
         expect(findLeftoverPublishingSettings({ env: {}, datasetConfig: {}, options: { publish: true } })).to.deep.equal(['--publish']);
@@ -96,6 +102,22 @@ describe('Dataset publishing leftovers', () => {
 
       it('points to the dataset publisher module', () => {
         expect(warning).to.include('https://github.com/OpenTermsArchive/dataset-publisher');
+      });
+    });
+
+    context('when only the "publishingSchedule" entry remains', () => {
+      let warning;
+
+      before(() => {
+        warning = leftoverPublishingSettingsWarning(['dataset.publishingSchedule']);
+      });
+
+      it('asks to rename it to "exportSchedule"', () => {
+        expect(warning).to.include('rename "dataset.publishingSchedule" to "dataset.exportSchedule"');
+      });
+
+      it('does not ask to move it to the module', () => {
+        expect(warning).not.to.include('configuration and environment variables');
       });
     });
 
