@@ -1,7 +1,7 @@
 #! /usr/bin/env node
 import './env.js';
 
-import { program } from 'commander';
+import { Option, program } from 'commander';
 import config from 'config';
 import { Cron } from 'croner';
 import cronstrue from 'cronstrue';
@@ -14,13 +14,14 @@ program
   .name('ota dataset')
   .description('Export the versions dataset into a ZIP file stored locally')
   .option('-f, --file <filename>', 'file name of the generated dataset')
-  .option('--schedule', 'schedule automatic dataset generation');
+  .option('--schedule', 'schedule automatic dataset generation')
+  .addOption(new Option('-p, --publish').hideHelp()); // Still accepted, as rejecting it as unknown would also stop the generation of collections that still pass it
 
-const { schedule, file: fileName } = program.parse().opts();
+const { schedule, publish, file: fileName } = program.parse().opts();
 
 const options = { fileName };
 
-warnAboutLeftoverPublishingSettings();
+warnAboutLeftoverPublishingSettings({ publish });
 
 if (!schedule) {
   await release(options);

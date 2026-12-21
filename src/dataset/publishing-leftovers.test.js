@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 
-import { findLeftoverPublishingSettings } from './publishing-leftovers.js';
+import { findLeftoverPublishingSettings, leftoverPublishingSettingsWarning } from './publishing-leftovers.js';
 
 describe('Dataset publishing leftovers', () => {
   describe('#findLeftoverPublishingSettings', () => {
@@ -41,12 +41,69 @@ describe('Dataset publishing leftovers', () => {
       });
     });
 
+    context('when the --publish option is given', () => {
+      it('returns the option', () => {
+        expect(findLeftoverPublishingSettings({ env: {}, datasetConfig: {}, options: { publish: true } })).to.deep.equal(['--publish']);
+      });
+    });
+
     context('when several publishing settings remain', () => {
       it('returns all of them', () => {
         expect(findLeftoverPublishingSettings({
           env: { OTA_ENGINE_GITHUB_TOKEN: 'secret', OTA_ENGINE_DATAGOUV_API_KEY: 'secret' },
           datasetConfig: { datagouv: { datasetId: 'id' }, apiBaseURL: 'https://gitlab.example.test/api/v4' },
-        })).to.deep.equal([ 'OTA_ENGINE_GITHUB_TOKEN', 'OTA_ENGINE_DATAGOUV_API_KEY', 'dataset.datagouv', 'dataset.apiBaseURL' ]);
+          options: { publish: true },
+        })).to.deep.equal([ '--publish', 'OTA_ENGINE_GITHUB_TOKEN', 'OTA_ENGINE_DATAGOUV_API_KEY', 'dataset.datagouv', 'dataset.apiBaseURL' ]);
+      });
+    });
+  });
+
+  describe('#leftoverPublishingSettingsWarning', () => {
+    context('when only the --publish option remains', () => {
+      let warning;
+
+      before(() => {
+        warning = leftoverPublishingSettingsWarning(['--publish']);
+      });
+
+      it('asks to remove the option from the dataset:schedule script', () => {
+        expect(warning).to.include('remove the "--publish" option from the "dataset:schedule" script');
+      });
+
+      it('does not ask to move any setting', () => {
+        expect(warning).not.to.include('configuration and environment variables');
+      });
+
+      it('points to the dataset publisher module', () => {
+        expect(warning).to.include('https://github.com/OpenTermsArchive/dataset-publisher');
+      });
+    });
+
+    context('when only settings remain', () => {
+      let warning;
+
+      before(() => {
+        warning = leftoverPublishingSettingsWarning([ 'OTA_ENGINE_GITHUB_TOKEN', 'dataset.datagouv' ]);
+      });
+
+      it('asks to move the settings to the module', () => {
+        expect(warning).to.include('move "OTA_ENGINE_GITHUB_TOKEN", "dataset.datagouv" to the configuration and environment variables of the module');
+      });
+
+      it('does not mention the --publish option', () => {
+        expect(warning).not.to.include('--publish');
+      });
+
+      it('points to the dataset publisher module', () => {
+        expect(warning).to.include('https://github.com/OpenTermsArchive/dataset-publisher');
+      });
+    });
+
+    context('when both the --publish option and settings remain', () => {
+      it('asks to remove the option and to move the settings', () => {
+        const warning = leftoverPublishingSettingsWarning([ '--publish', 'OTA_ENGINE_GITHUB_TOKEN' ]);
+
+        expect(warning).to.include('remove the "--publish" option from the "dataset:schedule" script').and.to.include('move "OTA_ENGINE_GITHUB_TOKEN" to the configuration and environment variables of the module');
       });
     });
   });
