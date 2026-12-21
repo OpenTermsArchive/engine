@@ -11,7 +11,7 @@ export default function readme({ releaseDate, servicesCount, firstVersionDate, l
 ${body({ servicesCount, firstVersionDate, lastVersionDate })}`;
 }
 
-export function title({ releaseDate }) {
+function title({ releaseDate }) {
   releaseDate = releaseDate.toLocaleDateString(LOCALE, DATE_OPTIONS);
 
   const title = config.get('@opentermsarchive/engine.dataset.title');
@@ -19,7 +19,7 @@ export function title({ releaseDate }) {
   return `${title} — ${releaseDate}`;
 }
 
-export function body({ servicesCount, firstVersionDate, lastVersionDate }) {
+function body({ servicesCount, firstVersionDate, lastVersionDate }) {
   firstVersionDate = firstVersionDate.toLocaleDateString(LOCALE, DATE_OPTIONS);
   lastVersionDate = lastVersionDate.toLocaleDateString(LOCALE, DATE_OPTIONS);
 
