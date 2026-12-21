@@ -93,6 +93,11 @@ const { version: PACKAGE_VERSION } = require('../../../package.json');
  *           format: uri
  *           description: URL to the snapshots repository.
  *           example: https://github.com/OpenTermsArchive/demo-snapshots
+ *         trackingResults:
+ *           type: string
+ *           format: uri
+ *           description: URL to the tracking results repository.
+ *           example: https://github.com/OpenTermsArchive/demo-tracking-results
  *         donations:
  *           type: string
  *           format: uri
