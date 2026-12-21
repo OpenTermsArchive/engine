@@ -2,6 +2,16 @@
 
 All changes that impact users of this module are documented in this file, in the [Common Changelog](https://common-changelog.org) format with some additional specifications defined in the CONTRIBUTING file. This codebase adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased [major]
+
+> Development of this release was supported by the [NGI0 Commons Fund](https://nlnet.nl/project/Modular-OTA/), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's [Next Generation Internet](https://www.ngi.eu) programme, under the aegis of DG CNECT under grant agreement N°101069594.
+
+### Removed
+
+- **Breaking:** Remove the publishing of datasets to GitHub, GitLab and data.gouv.fr, now done by the [`@opentermsarchive/dataset-publisher`](https://github.com/OpenTermsArchive/dataset-publisher) module; to keep publishing datasets, install it in the collection as described in [how to publish datasets](https://docs.opentermsarchive.org/collections/how-to/publish-datasets/)
+- **Breaking:** Remove the `--publish` option of `ota dataset`; remove it from the `dataset:schedule` script of the collection `package.json`
+- **Breaking:** Remove the `dataset.apiBaseURL` and `dataset.datagouv` configuration entries and the `OTA_ENGINE_GITHUB_TOKEN`, `OTA_ENGINE_GITLAB_RELEASES_TOKEN` and `OTA_ENGINE_DATAGOUV_API_KEY` environment variables; move them to the configuration and environment variables of the module
+
 ## 17.1.0 - 2026-12-21
 
 > Development of this release was supported by the [NGI0 Commons Fund](https://nlnet.nl/project/Modular-OTA/), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's [Next Generation Internet](https://www.ngi.eu) programme, under the aegis of DG CNECT under grant agreement N°101069594.
