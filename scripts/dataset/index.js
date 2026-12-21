@@ -8,9 +8,8 @@ import DatasetStorage from '../../src/dataset/storage.js';
 
 import generateRelease from './export/index.js';
 import logger from './logger/index.js';
-import publishRelease from './publish/index.js';
 
-export async function release({ shouldPublish, fileName }) {
+export async function release({ fileName }) {
   const releaseDate = new Date();
   const title = config.get('@opentermsarchive/engine.dataset.title');
   const storage = new DatasetStorage(config.get('@opentermsarchive/engine.dataset.storagePath'));
@@ -39,23 +38,4 @@ export async function release({ shouldPublish, fileName }) {
   await storage.removePreviousArchives().catch(error => logger.warn(`Failed to remove previous dataset archives: ${error.message}`)); // The new dataset is already saved and servable; do not fail the release over stale files left behind
 
   logger.info(`Dataset exported in ${archivePath}`);
-
-  if (!shouldPublish) {
-    return;
-  }
-
-  logger.info('Start publishing dataset…');
-
-  const results = await publishRelease({
-    archivePath,
-    releaseDate,
-    stats,
-  });
-
-  if (results.length > 0) {
-    logger.info('Dataset published to following platforms:');
-    results.forEach(result => {
-      logger.info(`  - ${result.platform}: ${result.url}`);
-    });
-  }
 }

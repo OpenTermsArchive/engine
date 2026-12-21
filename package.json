@@ -34,8 +34,7 @@
   "scripts": {
     "commit-messages:lint": "commitlint --from=main --to=HEAD",
     "dataset:generate": "node bin/ota.js dataset",
-    "dataset:release": "node bin/ota.js dataset --publish",
-    "dataset:scheduler": "npm run dataset:release -- --schedule",
+    "dataset:scheduler": "npm run dataset:generate -- --schedule",
     "declarations:lint": "node bin/ota.js lint",
     "declarations:validate": "node bin/ota.js validate declarations",
     "declarations:validate:schema": "npm run declarations:validate -- --schema-only",

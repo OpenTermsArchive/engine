@@ -11,17 +11,13 @@ import logger from '../src/logger/index.js';
 
 program
   .name('ota dataset')
-  .description('Export the versions dataset into a ZIP file stored locally and optionally publish it to GitHub releases, GitLab releases, or data.gouv.fr')
+  .description('Export the versions dataset into a ZIP file stored locally')
   .option('-f, --file <filename>', 'file name of the generated dataset')
-  .option('-p, --publish', 'publish dataset. Supports GitHub releases (OTA_ENGINE_GITHUB_TOKEN), GitLab releases (OTA_ENGINE_GITLAB_RELEASES_TOKEN), or data.gouv.fr (OTA_ENGINE_DATAGOUV_API_KEY + config)')
   .option('--schedule', 'schedule automatic dataset generation');
 
-const { schedule, publish, file: fileName } = program.parse().opts();
+const { schedule, file: fileName } = program.parse().opts();
 
-const options = {
-  fileName,
-  shouldPublish: publish,
-};
+const options = { fileName };
 
 if (!schedule) {
   await release(options);
@@ -30,7 +26,7 @@ if (!schedule) {
   const humanReadableSchedule = cronstrue.toString(trackingSchedule);
 
   logger.info('The scheduler is running…');
-  logger.info(`Dataset will be published ${humanReadableSchedule.toLowerCase()} in the timezone of this machine`);
+  logger.info(`Dataset will be generated ${humanReadableSchedule.toLowerCase()} in the timezone of this machine`);
 
   new Cron(trackingSchedule, { catch: error => logger.error(`Dataset release failed: ${error.stack}`) }, () => release(options)); // eslint-disable-line no-new
 }
