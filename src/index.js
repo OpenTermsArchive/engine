@@ -6,6 +6,7 @@ import cronstrue from 'cronstrue';
 
 import { getCollection } from './archivist/collection/index.js';
 import Archivist from './archivist/index.js';
+import { warnAboutLeftoverPublishingSettings } from './dataset/publishing-leftovers.js';
 import logger from './logger/index.js';
 
 const require = createRequire(import.meta.url);
@@ -50,6 +51,8 @@ export default async function track({ services, types, schedule }) {
 
     logger.warn(`The "reporter" configuration is no longer used by the engine; move it to the "@opentermsarchive/issue-reporter" key${legacyFormatHint} and run the @opentermsarchive/issue-reporter module alongside the engine, see https://github.com/OpenTermsArchive/issue-reporter`);
   }
+
+  warnAboutLeftoverPublishingSettings();
 
   // Technical upgrade pass: apply changes from engine, dependency, or declaration upgrades.
   // This regenerates versions from existing snapshots with updated extraction logic.

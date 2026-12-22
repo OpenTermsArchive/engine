@@ -59,7 +59,7 @@
       "timestampPrefix": true
     },
     "dataset": {
-      "publishingSchedule": "30 8 * * MON",
+      "exportSchedule": "30 8 * * MON",
       "storagePath": "./data/datasets"
     },
     "collection-api": {
