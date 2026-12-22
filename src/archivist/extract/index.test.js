@@ -114,6 +114,29 @@ const additionalFilter = {
 describe('Extract', () => {
   describe('#extract', () => {
     context('from HTML content', () => {
+      describe('Markdown headings', () => {
+        const cases = [
+          [ 'keeps text with a leading break on the heading line', '<h4><br>Community standards</h4>', '#### Community standards' ],
+          [ 'keeps text wrapped in a block on the heading line', '<h4><div>Community standards</div></h4>', '#### Community standards' ],
+          [ 'preserves bold text and links across breaks', '<h4><strong>Privacy</strong><br><br><a href="/settings">controls</a></h4>', '#### **Privacy** [controls](https://example.com/settings)' ],
+          [ 'keeps setext underlines under the full heading text', '<h1><div>Archive title</div></h1><h2>Reading<br>guide</h2>', 'Archive title\n=============\n\nReading guide\n-------------' ],
+          [ 'does not emit a marker for a heading containing only a break', '<h4><br></h4><p>Safety notes</p>', 'Safety notes' ],
+          [ 'does not change plain headings or line breaks in paragraphs', '<h3>Plain title</h3><p>First<br>second</p>', '### Plain title\n\nFirst  \nsecond' ],
+        ];
+
+        for (const [ description, content, expected ] of cases) {
+          it(description, async () => {
+            const result = await extract(new SourceDocument({
+              content: `<body>${content}</body>`,
+              location: virtualLocation,
+              contentSelectors: 'body',
+            }));
+
+            expect(result).to.equal(expected);
+          });
+        }
+      });
+
       describe('Filter', () => {
         it('converts relative URLs to absolute', async () => {
           const result = await extract(new SourceDocument({
