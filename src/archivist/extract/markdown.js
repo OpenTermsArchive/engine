@@ -12,6 +12,16 @@ turndownService.addRule('fix-anchors-containing-block-elements', {
   replacement: (content, node) => turndownService.options.rules.inlineLink.replacement(content.trim(), node),
 });
 
+turndownService.addRule('keep-headings-on-one-line', {
+  ...turndownService.options.rules.heading,
+  replacement: (content, node, options) => {
+    // Line breaks and nested blocks can split the heading from its marker.
+    const title = content.includes('\n') ? content.split('\n').map(line => line.trim()).filter(Boolean).join(' ') : content;
+
+    return title ? turndownService.options.rules.heading.replacement(title, node, options) : '';
+  },
+});
+
 const { PdfTransformer } = mardownPdf;
 const { CiceroMarkTransformer } = ciceroMark;
 const ciceroMarkTransformer = new CiceroMarkTransformer();
